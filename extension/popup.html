@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8"> 
+  <style>
+    body { width: 320px; font-family: 'Segoe UI', sans-serif; padding: 15px; background: #f9f9f9; }
+    h2 { margin-top: 0; font-size: 16px; color: #333; display: flex; align-items: center; justify-content: space-between; }
+    .badge { background: #e0e0e0; font-size: 10px; padding: 3px 6px; border-radius: 4px; color: #555; }
+    
+    /* Main Snap Button */
+    #snap-btn {
+      width: 100%;
+      background: #2196F3;
+      color: white;
+      border: none;
+      padding: 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+      font-size: 14px;
+      margin-bottom: 10px;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      transition: background 0.2s;
+    }
+    #snap-btn:hover { background: #1976D2; }
+
+    /* Language Dropdown */
+    .lang-container { margin-bottom: 10px; }
+    #lang-select {
+      width: 100%;
+      padding: 8px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      background: white;
+      font-family: 'Segoe UI', sans-serif;
+      font-size: 13px;
+    }
+
+    /* Upgrade Button */
+    #upgrade-btn {
+      width: 100%;
+      background: #FFC107; /* Gold */
+      color: #333;
+      border: none;
+      padding: 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: bold;
+      margin-bottom: 15px;
+      display: none; /* Hidden by default */
+    }
+    #upgrade-btn:hover { background: #FFB300; }
+
+    .card { background: white; padding: 10px; border-radius: 6px; border: 1px solid #ddd; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+    h3 { font-size: 12px; color: #888; margin: 0 0 5px 0; text-transform: uppercase; letter-spacing: 0.5px; }
+    #last-text {
+      font-size: 13px; color: #333; line-height: 1.4; white-space: pre-wrap;
+      max-height: 150px; overflow-y: auto;
+    }
+    .empty-state { color: #aaa; font-style: italic; text-align: center; font-size: 12px; }
+    .shortcut-hint { font-size: 11px; color: #999; text-align: center; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <h2>
+    Snaply
+    <span id="status-badge" class="badge">Checking...</span>
+  </h2>
+
+  <button id="snap-btn">
+    📸 New Snap
+  </button>
+
+  <div class="lang-container">
+    <select id="lang-select">
+      <option value="No Translation">No Translation (Extract Only)</option>
+      <option value="English">Translate to English</option>
+      <option value="Spanish">Translate to Spanish</option>
+      <option value="French">Translate to French</option>
+      <option value="German">Translate to German</option>
+      <option value="Chinese">Translate to Chinese</option>
+      <option value="Ukrainian">Translate to Ukrainian</option>
+    </select>
+  </div>
+
+  <button id="upgrade-btn">
+    ⭐ Upgrade to Pro
+  </button>
+
+  <div class="card">
+    <h3>Last Extracted Text</h3>
+    <div id="last-text" class="empty-state">No history yet...</div>
+  </div>
+
+  <div class="shortcut-hint">
+    Tip: Press <b>Alt+S</b> to snap instantly
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
