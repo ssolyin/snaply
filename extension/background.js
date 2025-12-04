@@ -1,20 +1,16 @@
-// HELPER: The logic to inject the snipper
 async function injectSnipper(tab) {
   if (!tab || !tab.id) return;
   
-  // Inject CSS
   await chrome.scripting.insertCSS({
     target: { tabId: tab.id },
     files: ["content.css"]
   });
-  // Inject JS
   await chrome.scripting.executeScript({
     target: { tabId: tab.id },
     files: ["content.js"]
   });
 }
 
-// 1. LISTENER: Handle Hotkey (Alt+S)
 chrome.commands.onCommand.addListener((command) => {
   if (command === "trigger_snap") {
     chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
@@ -23,31 +19,25 @@ chrome.commands.onCommand.addListener((command) => {
   }
 });
 
-// 2. LISTENER: Handle Messages (From Popup or Content Script)
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   
-  // Case A: Popup clicked "New Snap"
   if (message.action === "start_snip_from_popup") {
     chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
       injectSnipper(tabs[0]);
     });
   }
 
-  // Case B: Content Script finished dragging (The Snap)
   if (message.action === "capture_area") {
     const { x, y, w, h, pixelRatio } = message.coords;
     
-    // Get the tab ID from the sender so we can send the result back later
     const currentTabId = sender.tab.id;
 
     chrome.tabs.captureVisibleTab(null, { format: "png" }, (dataUrl) => {
-      // Pass tabId to the next function
       cropImage(dataUrl, x, y, w, h, pixelRatio, currentTabId);
     });
   }
 });
 
-// 3. CORE LOGIC: Crop & Send
 function cropImage(dataUrl, x, y, w, h, pixelRatio, tabId) {
   fetch(dataUrl)
     .then(res => res.blob())
@@ -67,7 +57,6 @@ function cropImage(dataUrl, x, y, w, h, pixelRatio, tabId) {
 }
 
 function sendToBackend(base64Image, tabId) {
-  // NEW: Get both User ID and Target Language
   chrome.storage.local.get(["user_id", "target_lang"], (result) => {
     let userId = result.user_id;
     if (!userId) {
@@ -75,7 +64,6 @@ function sendToBackend(base64Image, tabId) {
       chrome.storage.local.set({ user_id: userId });
     }
 
-    // Default to "No Translation" if not set
     let targetLang = result.target_lang || "No Translation";
 
     console.log(`Sending to AI (User: ${userId}, Lang: ${targetLang})...`);
@@ -83,7 +71,6 @@ function sendToBackend(base64Image, tabId) {
     fetch("http://127.0.0.1:8000/analyze", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      // NEW: Include 'language' in the payload
       body: JSON.stringify({ 
         image: base64Image, 
         user_id: userId,
@@ -91,11 +78,7 @@ function sendToBackend(base64Image, tabId) {
       })
     })
     .then(async (response) => {
-      // ----------------------------------------------------
-      // HANDLE PAYWALL (402 ERROR)
-      // ----------------------------------------------------
       if (response.status === 402) {
-        // Send failure message to content script (stops the spinner)
         if (tabId) {
           chrome.tabs.sendMessage(tabId, { action: "snap_result", success: false, error: "Limit Reached" });
         }
@@ -119,11 +102,6 @@ function sendToBackend(base64Image, tabId) {
       
       const data = await response.json();
       
-      // ----------------------------------------------------
-      // SUCCESS: SEND RESULT BACK TO PAGE & SHOW TAB
-      // ----------------------------------------------------
-      
-      // 1. Send message back to the page (shows the Toast notification)
       if (tabId) {
         chrome.tabs.sendMessage(tabId, {
           action: "snap_result",
@@ -132,14 +110,12 @@ function sendToBackend(base64Image, tabId) {
         });
       }
 
-      // 2. Save history
       chrome.storage.local.set({
         last_text: data.text,
         is_premium: data.is_premium,
         snaps_left: data.snaps_left
       });
 
-      // 3. Open Result Tab (Enhanced with Language info)
       const resultPage = 'data:text/html;charset=utf-8,' + encodeURIComponent(
         `<html>
            <body style="font-family: 'Segoe UI', sans-serif; padding: 40px; max-width: 800px; margin: 0 auto; background-color: #f4f6f8;">

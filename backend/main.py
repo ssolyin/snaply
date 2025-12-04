@@ -10,7 +10,6 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-# 1. Setup Clients
 openai_client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 supabase: Client = create_client(os.getenv("SUPABASE_URL"), os.getenv("SUPABASE_KEY"))
 posthog = Posthog(project_api_key=os.getenv("POSTHOG_API_KEY"), host=os.getenv("POSTHOG_HOST"))
@@ -24,13 +23,11 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# NEW: Added 'language' field with a default value
 class ImagePayload(BaseModel):
     image: str
     user_id: str
     language: str = "No Translation" 
 
-# Admin Routes (Keep these for your demo/testing)
 @app.get("/admin/upgrade")
 async def upgrade_user(user_id: str):
     supabase.table("users").update({"is_premium": True}).eq("id", user_id).execute()
@@ -46,7 +43,6 @@ async def analyze_image(payload: ImagePayload):
     start_time = time.time()
     
     try:
-        # Check User
         user_data = supabase.table("users").select("*").eq("id", payload.user_id).execute()
         
         if not user_data.data:
@@ -60,7 +56,6 @@ async def analyze_image(payload: ImagePayload):
 
         FREE_LIMIT = 3
         if not is_premium and current_snaps >= FREE_LIMIT:
-            # Track Paywall Hit
             posthog.capture(
                 distinct_id=payload.user_id, 
                 event="paywall_hit", 
@@ -69,15 +64,11 @@ async def analyze_image(payload: ImagePayload):
             posthog.flush() 
             raise HTTPException(status_code=402, detail="Limit reached")
 
-        # ---------------------------------------------------------
-        # NEW: DYNAMIC PROMPT LOGIC (Translation)
-        # ---------------------------------------------------------
         if payload.language == "No Translation":
             prompt_text = "Extract text/code from this image exactly as is. Return ONLY content."
         else:
             prompt_text = f"Extract the text from this image and then TRANSLATE it into {payload.language}. Return ONLY the translated content."
 
-        # Run AI
         response = openai_client.chat.completions.create(
             model="gpt-4o-mini",
             messages=[
@@ -86,14 +77,12 @@ async def analyze_image(payload: ImagePayload):
                     {"type": "image_url", "image_url": {"url": payload.image}}
                 ]}
             ],
-            max_tokens=800 # Increased slightly to allow for longer translations
+            max_tokens=800
         )
         extracted_text = response.choices[0].message.content
 
-        # Update DB
         supabase.table("users").update({"snaps_count": current_snaps + 1}).eq("id", payload.user_id).execute()
 
-        # Track Success
         latency = (time.time() - start_time) * 1000
         print(f"Tracking success for: {payload.user_id} (Lang: {payload.language})")
         
@@ -103,7 +92,7 @@ async def analyze_image(payload: ImagePayload):
             properties={
                 "latency_ms": latency,
                 "is_premium": is_premium,
-                "language": payload.language, # Track which languages are popular!
+                "language": payload.language,
                 "success": True
             }
         )
@@ -112,7 +101,6 @@ async def analyze_image(payload: ImagePayload):
         return {"text": extracted_text, "snaps_left": FREE_LIMIT - (current_snaps + 1), "is_premium": is_premium}
     
     except Exception as e:
-        # Track Error
         latency = (time.time() - start_time) * 1000
         print(f"Tracking error: {e}")
         

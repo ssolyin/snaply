@@ -19,7 +19,6 @@
     document.addEventListener("keydown", onKeyDown);
   }
 
-  // --- UI HELPERS ---
   function showLoading() {
     loadingSpinner = document.createElement("div");
     loadingSpinner.id = "snap-loading";
@@ -38,16 +37,13 @@
     toast.innerHTML = isError ? `⚠️ ${text}` : `✅ ${text}`;
     document.body.appendChild(toast);
 
-    // Trigger animation
     setTimeout(() => toast.classList.add("show"), 10);
 
-    // Remove after 3 seconds
     setTimeout(() => {
       toast.classList.remove("show");
       setTimeout(() => toast.remove(), 300);
     }, 3000);
   }
-  // ------------------
 
   function cleanup() {
     if (overlay) { overlay.remove(); overlay = null; }
@@ -84,10 +80,10 @@
   function onMouseUp(e) {
     isDragging = false;
     const rect = selectionBox.getBoundingClientRect();
-    cleanup(); // Remove overlay immediately
+    cleanup();
 
     if (rect.width > 10 && rect.height > 10) {
-      showLoading(); // 1. SHOW LOADING SPINNER
+      showLoading();
       
       chrome.runtime.sendMessage({
         action: "capture_area",
@@ -96,15 +92,13 @@
     }
   }
 
-  // LISTEN FOR RESULTS FROM BACKGROUND
   chrome.runtime.onMessage.addListener((msg) => {
     if (msg.action === "snap_result") {
-      hideLoading(); // 2. HIDE SPINNER
+      hideLoading();
 
       if (msg.success) {
-        // 3. AUTO COPY TO CLIPBOARD
         navigator.clipboard.writeText(msg.text).then(() => {
-          showToast("Text Copied to Clipboard!"); // 4. SHOW SUCCESS
+          showToast("Text Copied to Clipboard!");
         });
       } else {
         showToast(msg.error || "Error", true);

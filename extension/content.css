@@ -1,24 +1,21 @@
-/* The dark overlay covering the whole page */
 #snap-overlay {
   position: fixed;
   top: 0;
   left: 0;
   width: 100vw;
   height: 100vh;
-  background: rgba(0, 0, 0, 0.3); /* Darkens the screen */
+  background: rgba(0, 0, 0, 0.3);
   z-index: 999999;
-  cursor: crosshair; /* Changes mouse to + */
+  cursor: crosshair;
 }
 
-/* The box you draw */
 #snap-selection-box {
   position: absolute;
-  border: 2px dashed #00ff00; /* Bright Green Box */
+  border: 2px dashed #00ff00;
   background: rgba(0, 255, 0, 0.1);
-  pointer-events: none; /* Let mouse clicks pass through */
+  pointer-events: none;
 }
 
-/* 1. THE LOADING SPINNER */
 #snap-loading {
   position: fixed;
   top: 50%;
@@ -50,7 +47,6 @@
   100% { transform: rotate(360deg); }
 }
 
-/* 2. THE SUCCESS TOAST (Notification) */
 #snap-toast {
   position: fixed;
   bottom: 20px;
